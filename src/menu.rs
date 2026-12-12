@@ -9,8 +9,7 @@ use crate::AppState;
 pub fn menu_plugin(app: &mut App) {
     app.init_state::<MenuState>()
         .add_systems(OnEnter(AppState::MainMenu), spawn_main_menu)
-        .add_observer(menu_action)
-        .add_systems(Startup, spawn_main_menu);
+        .add_observer(menu_action);
 }
 
 const TEXT_COLOR: Color = Color::srgb(0.9, 0.9, 0.9);
@@ -36,14 +35,14 @@ enum MenuButtonAction {
     Quit,
 }
 
-fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
+fn spawn_main_menu(mut commands: Commands, _asset_server: Res<AssetServer>) {
     let button_node = Node { ..default() };
     let button_text_font = TextFont {
         font_size: FontSize::Px(33.),
         ..default()
     };
     commands.spawn((
-        DespawnOnExit(MenuState::Main),
+        DespawnOnExit(AppState::MainMenu),
         Node {
             width: percent(100),
             height: percent(100),
@@ -58,7 +57,7 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 ..default()
             },
             BackgroundColor(LIME_600.into()),
-            children![(
+            children![
                 // Game name
                 (
                     Text::new("le Bevy Platformer"),
@@ -111,7 +110,7 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                         TextColor(TEXT_COLOR),
                     )]
                 ),
-            )]
+            ]
         )],
     ));
 }

@@ -116,7 +116,7 @@ fn draw_ray(gizmos: &mut Gizmos, ray: &RayCast2d) {
     draw_filled_circle(gizmos, ray.ray.origin, FUCHSIA);
 }
 
-fn get_and_draw_ray(gizmos: &mut Gizmos, time: &Time, position: Vec2) -> RayCast2d {
+fn get_and_draw_ray(gizmos: &mut Gizmos, _time: &Time, position: Vec2) -> RayCast2d {
     let dist = 50.;
     let aabb_ray = Ray2d {
         origin: position,
@@ -133,7 +133,7 @@ pub fn debug_bottom_box_ray_cast(
     bottom_box_casts: Query<&GlobalTransform, With<PlayerBottomBoxCast>>,
 ) {
     for transform in bottom_box_casts.iter() {
-        let ray_cast = get_and_draw_ray(
+        let _ray_cast = get_and_draw_ray(
             &mut gizmos,
             &time,
             Vec2::new(transform.translation().x, transform.translation().y),
