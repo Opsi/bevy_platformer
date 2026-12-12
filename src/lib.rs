@@ -1,16 +1,21 @@
+use avian2d::prelude::*;
 use bevy::{
     camera::ScalingMode, input_focus::directional_navigation::DirectionalNavigationPlugin,
     prelude::*, window::WindowResolution,
 };
+use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
+mod examples;
 mod menu;
+
+pub use examples::ActiveExample;
 
 #[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Hash, States)]
 pub enum AppState {
     #[default]
     MainMenu,
     ExamplesMenu,
-    Example,
+    Example(ActiveExample),
 }
 
 pub fn run() {
@@ -28,11 +33,15 @@ pub fn run() {
                     ..default()
                 }),
             DirectionalNavigationPlugin,
+            // shared by all examples, they tweak config resources on enter
+            PhysicsPlugins::default(),
+            EguiPlugin::default(),
+            WorldInspectorPlugin::new().run_if(examples::in_example),
         ))
         // lay out UI in 640x360 units
         .insert_resource(UiScale(2.))
         .init_state::<AppState>()
-        .add_plugins(menu::menu_plugin)
+        .add_plugins((menu::menu_plugin, examples::examples_plugin))
         .add_systems(Startup, spawn_camera)
         .run();
 }
