@@ -1,6 +1,7 @@
 use bevy::{
-    color::palettes::{css::CRIMSON, tailwind::LIME_600},
+    color::palettes::tailwind::LIME_600,
     prelude::*,
+    ui_widgets::{Activate, ActivateOnPress, Button},
 };
 
 use crate::AppState;
@@ -8,7 +9,7 @@ use crate::AppState;
 pub fn menu_plugin(app: &mut App) {
     app.init_state::<MenuState>()
         .add_systems(OnEnter(AppState::MainMenu), spawn_main_menu)
-        .add_systems(Update, menu_action)
+        .add_observer(menu_action)
         .add_systems(Startup, spawn_main_menu);
 }
 
@@ -38,7 +39,7 @@ enum MenuButtonAction {
 fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
     let button_node = Node { ..default() };
     let button_text_font = TextFont {
-        font_size: 33.,
+        font_size: FontSize::Px(33.),
         ..default()
     };
     commands.spawn((
@@ -62,7 +63,7 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 (
                     Text::new("le Bevy Platformer"),
                     TextFont {
-                        font_size: 67.,
+                        font_size: FontSize::Px(67.),
                         ..default()
                     },
                     TextColor(TEXT_COLOR),
@@ -74,6 +75,7 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 // New Game button
                 (
                     Button,
+                    ActivateOnPress,
                     button_node.clone(),
                     BackgroundColor(NORMAL_BUTTON),
                     MenuButtonAction::Play,
@@ -86,6 +88,7 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 // Settings button
                 (
                     Button,
+                    ActivateOnPress,
                     button_node.clone(),
                     BackgroundColor(NORMAL_BUTTON),
                     MenuButtonAction::Settings,
@@ -98,6 +101,7 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 // Quit button
                 (
                     Button,
+                    ActivateOnPress,
                     button_node.clone(),
                     BackgroundColor(NORMAL_BUTTON),
                     MenuButtonAction::Quit,
@@ -113,27 +117,24 @@ fn spawn_main_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 
 fn menu_action(
-    interaction_query: Query<
-        (&Interaction, &MenuButtonAction),
-        (Changed<Interaction>, With<Button>),
-    >,
+    activate: On<Activate>,
+    buttons: Query<&MenuButtonAction>,
     mut app_exit_writer: MessageWriter<AppExit>,
     mut menu_state: ResMut<NextState<MenuState>>,
     mut game_state: ResMut<NextState<AppState>>,
 ) {
-    for (interaction, menu_button_action) in &interaction_query {
-        if *interaction == Interaction::Pressed {
-            match menu_button_action {
-                MenuButtonAction::Quit => {
-                    app_exit_writer.write(AppExit::Success);
-                }
-                MenuButtonAction::Play => {
-                    game_state.set(AppState::Game);
-                    menu_state.set(MenuState::Disabled);
-                }
-                MenuButtonAction::Settings => menu_state.set(MenuState::Settings),
-                MenuButtonAction::BackToMainMenu => menu_state.set(MenuState::Main),
-            }
+    let Ok(menu_button_action) = buttons.get(activate.entity) else {
+        return;
+    };
+    match menu_button_action {
+        MenuButtonAction::Quit => {
+            app_exit_writer.write(AppExit::Success);
         }
+        MenuButtonAction::Play => {
+            game_state.set(AppState::Game);
+            menu_state.set(MenuState::Disabled);
+        }
+        MenuButtonAction::Settings => menu_state.set(MenuState::Settings),
+        MenuButtonAction::BackToMainMenu => menu_state.set(MenuState::Main),
     }
 }

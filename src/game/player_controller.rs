@@ -4,7 +4,6 @@ use bevy::{
         css::*,
         tailwind::{AMBER_300, CYAN_500, ORANGE_500},
     },
-    math::bounding::*,
     prelude::*,
 };
 
@@ -42,7 +41,7 @@ pub struct PlayerBodyCollider;
 pub struct PlayerRoot;
 
 pub fn on_player_root_spawned(
-    add: On<Add, PlayerRoot>,
+    add: On<Add<PlayerRoot>>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
@@ -76,8 +75,11 @@ pub fn on_player_root_spawned(
                         PlayerBottomBoxCast,
                         raycaster,
                         // Transform::from_xyz(x, -player_feet.half_size.y, 0.5),
-                        // Mesh2d(meshes.add(Circle::new(2.))),
-                        // MeshMaterial2d(materials.add(Color::Srgba(AMBER_300))),
+                        Mesh2d(meshes.add(Segment2d::new(
+                            Vec2::new(x, -player_feet.half_size.y),
+                            Vec2::new(x, -player_feet.half_size.y - 20.),
+                        ))),
+                        MeshMaterial2d(materials.add(Color::Srgba(AMBER_300))),
                     ));
                 }
             });

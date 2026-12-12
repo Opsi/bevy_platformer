@@ -1,8 +1,8 @@
 use avian2d::{math::*, prelude::*};
 use bevy::{
     color::palettes::{
-        css::{BLUE, GREEN, ORANGE_RED},
-        tailwind::{CYAN_500, ORANGE_500},
+        css::{GREEN, ORANGE_RED},
+        tailwind::{AMBER_300, GREEN_500},
     },
     prelude::*,
     window::PrimaryWindow,
@@ -20,8 +20,9 @@ fn main() {
             // PhysicsDebugPlugin::default(),
         ))
         .add_systems(Update, mouse_follow_system)
-        .add_systems(Update, render_rays)
+        // .add_systems(Update, render_rays)
         .add_systems(Startup, setup)
+        .add_systems(Update, raycaster_color_system)
         .add_observer(on_player_root_spawned)
         .run();
 }
@@ -49,6 +50,14 @@ fn mouse_follow_system(
     }
 }
 
+const SKIN_Y: f32 = 5.;
+const SKIN_X: f32 = 5.;
+const CASTS_Y: u32 = 5;
+const CASTS_X: u32 = 8;
+const RAY_DIST: f32 = 40.;
+const WIDTH: f32 = 150.;
+const HEIGHT: f32 = 80.;
+
 fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -75,10 +84,7 @@ fn setup(
     ));
 
     // spawn the mouse-controlled, raycasted rectangle
-    let body_width = 80.;
-    let body_height = 150.;
-    let feet_casts = 5;
-    let body_rect = Rectangle::new(body_width, body_height);
+    let body_rect = Rectangle::new(WIDTH, HEIGHT);
     commands.spawn((
         Name::new("Ma-Boi"),
         MouseFollower,
@@ -87,42 +93,46 @@ fn setup(
         Mesh2d(meshes.add(body_rect)),
         MeshMaterial2d(materials.add(Color::srgb(0.2, 0.7, 0.9))),
         Transform::default(),
-        Collider::rectangle(body_width, body_height),
+        Collider::rectangle(WIDTH, HEIGHT),
     ));
-    // .with_children(|parent| {
-    //     let step_width = body_width / (feet_casts - 1) as f32;
-    //     let query_filter = SpatialQueryFilter::default().with_excluded_entities([parent]);
-    //
-    //     for i in 0..feet_casts {
-    //         let x = (i as f32 * step_width) - body_rect.half_size.x;
-    //         parent.spawn((
-    //             Name::new(format!("PlayerBottomBoxRaycaster-{}", i)),
-    //             RayCaster::new(Vec2::new(x, -body_rect.half_size.y), Dir2::SOUTH)
-    //                 .with_max_distance(40.),
-    //         ));
-    //     }
-    // });
 }
 
-pub fn on_player_root_spawned(add: On<Add, PlayerRoot>, mut commands: Commands) {
-    let body_width = 80.;
-    let body_height = 150.;
-    let feet_casts = 5;
-    let body_rect = Rectangle::new(body_width, body_height);
+pub fn on_player_root_spawned(
+    add: On<Add<PlayerRoot>>,
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+) {
     commands.entity(add.entity).with_children(|parent| {
-        let step_width = body_width / (feet_casts - 1) as f32;
+        let step_width = WIDTH / (CASTS_X - 1) as f32;
         let query_filter = SpatialQueryFilter::default().with_excluded_entities([add.entity]);
 
-        for i in 0..feet_casts {
-            let x = (i as f32 * step_width) - body_rect.half_size.x;
+        for i in 0..CASTS_X {
+            let x = (i as f32 * step_width) - (WIDTH / 2.);
             parent.spawn((
+                Transform::from_xyz(x, -(WIDTH / 2.), 0.5),
                 Name::new(format!("PlayerBottomBoxRaycaster-{}", i)),
-                RayCaster::new(Vec2::new(x, -body_rect.half_size.y), Dir2::SOUTH)
+                RayCaster::new(Vec2::ZERO, Dir2::SOUTH)
                     .with_max_distance(40.)
                     .with_query_filter(query_filter.clone()),
+                Mesh2d(meshes.add(Segment2d::new(Vec2::ZERO, Dir2::SOUTH * 40.))),
+                MeshMaterial2d(materials.add(Color::Srgba(AMBER_300))),
             ));
         }
     });
+}
+
+pub fn raycaster_color_system(
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    mut q_raycaster: Query<(&RayCaster, &RayHits, &mut MeshMaterial2d<ColorMaterial>)>,
+) {
+    for (_, hits, mut material) in &mut q_raycaster {
+        if hits.is_empty() {
+            material.0 = materials.add(Color::Srgba(GREEN_500));
+        } else {
+            material.0 = materials.add(Color::Srgba(AMBER_300));
+        }
+    }
 }
 
 // Note: The `PhysicsDebugPlugin` can also render rays, hit points, and normals.

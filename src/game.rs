@@ -25,7 +25,7 @@ pub fn game_plugin(app: &mut App) {
             },
             GizmoConfig::default(),
         )
-        .add_systems(PostUpdate, player_controller::debug_bottom_box_ray_cast)
+        // .add_systems(PostUpdate, player_controller::debug_bottom_box_ray_cast)
         .add_observer(player_controller::on_player_root_spawned);
 }
 
