@@ -13,3 +13,12 @@ created_at: 2026-12-12T21:12
   - Enter/Space activate
   - mouse hover moves focus
 - target resolution 640x360 (see `docs/notes.md`): window 1280x720, UI + 2D camera scaled so we lay out in 640x360 units
+
+# Progress
+
+- done, not tested by hand (no display in sandbox)
+- `run()` takes no args yet, 0002 adds them
+- nav: manual `DirectionalNavigationMap` looping edges, cleared on each menu spawn; Enter/Space come free from `ui_widgets::Button` on focused entity
+- nav + hover-focus + highlight systems in `menu.rs` work on any `Button`, reusable for examples menu
+- camera `ScalingMode::Fixed` 640x360, UI via `UiScale(2.)`; window not resizable (UiScale fixed)
+- player components kept in `lib.rs` for `examples/raycasting.rs` until 0003
