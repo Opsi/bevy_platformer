@@ -1,3 +1,4 @@
+use avian2d::prelude::*;
 use bevy::{app::RunFixedMainLoopSystems, prelude::*};
 
 pub fn plugin(app: &mut App) {
@@ -6,6 +7,7 @@ pub fn plugin(app: &mut App) {
         // before the fixed loop so presses land in this frame's fixed ticks
         read_input.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
     )
+    .add_systems(FixedUpdate, (apply_gravity, move_and_slide, detect_ground).chain())
     .add_systems(FixedPostUpdate, consume_jump_pressed);
 }
 
@@ -21,9 +23,37 @@ pub struct MovementInput {
 }
 
 /// Tuning values for character movement, tweak live in the inspector.
+#[derive(Component, Reflect)]
+#[reflect(Component)]
+#[require(Velocity, Grounded)]
+pub struct MovementConfig {
+    /// px/s²
+    pub gravity: f32,
+    /// max fall speed in px/s
+    pub terminal_velocity: f32,
+}
+
+impl Default for MovementConfig {
+    fn default() -> Self {
+        Self {
+            gravity: 800.,
+            terminal_velocity: 400.,
+        }
+    }
+}
+
+/// px/s, integrated by us (not avian) since the body is kinematic.
+#[derive(Component, Reflect, Default, Deref, DerefMut)]
+#[reflect(Component)]
+pub struct Velocity(pub Vec2);
+
+/// Standing on a surface, updated every fixed tick.
 #[derive(Component, Reflect, Default)]
 #[reflect(Component)]
-pub struct MovementConfig {}
+pub struct Grounded(pub bool);
+
+/// Surfaces steeper than this (normal.y below) don't count as ground.
+const MIN_GROUND_NORMAL_Y: f32 = 0.7;
 
 // shortcut: writes to every MovementInput, add a player marker once something else (AI, replay) drives one
 fn read_input(
@@ -60,3 +90,52 @@ fn consume_jump_pressed(mut inputs: Query<&mut MovementInput>) {
         input.jump_pressed = false;
     }
 }
+
+fn apply_gravity(time: Res<Time>, mut q: Query<(&mut Velocity, &MovementConfig)>) {
+    for (mut velocity, config) in &mut q {
+        velocity.y =
+            (velocity.y - config.gravity * time.delta_secs()).max(-config.terminal_velocity);
+    }
+}
+
+fn move_and_slide(
+    time: Res<Time>,
+    move_and_slide: MoveAndSlide,
+    mut q: Query<(Entity, &Collider, &mut Transform, &mut Velocity)>,
+) {
+    for (entity, collider, mut transform, mut velocity) in &mut q {
+        let out = move_and_slide.move_and_slide(
+            collider,
+            transform.translation.xy(),
+            0.,
+            velocity.0,
+            time.delta(),
+            &MoveAndSlideConfig::default(),
+            &SpatialQueryFilter::from_excluded_entities([entity]),
+            |_| MoveAndSlideHitResponse::Accept,
+        );
+        transform.translation = out.position.extend(transform.translation.z);
+        // velocity into hit surfaces is removed -> covers landing and ceiling hits
+        velocity.0 = out.projected_velocity;
+    }
+}
+
+fn detect_ground(
+    spatial_query: SpatialQuery,
+    mut q: Query<(Entity, &Collider, &Transform, &mut Grounded)>,
+) {
+    for (entity, collider, transform, mut grounded) in &mut q {
+        // not MoveAndSlide::cast_move: it ignores shapes touching at the origin, which ground always is
+        let hit = spatial_query.cast_shape(
+            collider,
+            transform.translation.xy(),
+            0.,
+            Dir2::NEG_Y,
+            &ShapeCastConfig::from_max_distance(1.),
+            &SpatialQueryFilter::from_excluded_entities([entity]),
+        );
+        // normal1 is the hit surface's normal
+        grounded.0 = hit.is_some_and(|hit| hit.normal1.y > MIN_GROUND_NORMAL_Y);
+    }
+}
+
