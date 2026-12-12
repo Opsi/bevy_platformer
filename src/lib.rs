@@ -18,7 +18,7 @@ pub enum AppState {
     Example(ActiveExample),
 }
 
-pub fn run() {
+pub fn run(initial_state: AppState) {
     App::new()
         .add_plugins((
             DefaultPlugins
@@ -40,7 +40,7 @@ pub fn run() {
         ))
         // lay out UI in 640x360 units
         .insert_resource(UiScale(2.))
-        .init_state::<AppState>()
+        .insert_state(initial_state)
         .add_plugins((menu::menu_plugin, examples::examples_plugin))
         .add_systems(Startup, spawn_camera)
         .run();
@@ -58,17 +58,3 @@ fn spawn_camera(mut commands: Commands) {
         }),
     ));
 }
-
-// used by examples/raycasting.rs until it is ported (task 0003)
-#[derive(Component)]
-pub struct PlayerBottomBox;
-
-#[derive(Component)]
-pub struct PlayerBottomBoxCast;
-
-#[derive(Component)]
-pub struct PlayerBodyCollider;
-
-#[derive(Component)]
-#[require(Transform)]
-pub struct PlayerRoot;

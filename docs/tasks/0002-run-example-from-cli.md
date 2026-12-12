@@ -11,3 +11,8 @@ created_at: 2026-12-12T21:12
 # Depends on
 
 - [0001 Examples menu and hello world example](./0001-examples-menu-and-hello-world.md)
+
+# Progress
+
+- done, not tested by hand (no display in sandbox)
+- `run(initial_state: AppState)`; example wrappers pass `AppState::Example(..)`, Esc handling unchanged

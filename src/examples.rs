@@ -3,25 +3,29 @@ use bevy::prelude::*;
 use crate::AppState;
 
 mod hello_world;
+mod raycasting;
 
 /// Registry of all examples.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum ActiveExample {
     HelloWorld,
+    Raycasting,
 }
 
 impl ActiveExample {
-    pub const ALL: [Self; 1] = [Self::HelloWorld];
+    pub const ALL: [Self; 2] = [Self::HelloWorld, Self::Raycasting];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::HelloWorld => "hello_world",
+            Self::Raycasting => "raycasting",
         }
     }
 
     fn plugin(self) -> fn(&mut App) {
         match self {
             Self::HelloWorld => hello_world::plugin,
+            Self::Raycasting => raycasting::plugin,
         }
     }
 }
