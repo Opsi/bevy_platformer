@@ -3,6 +3,7 @@ use bevy::prelude::*;
 use crate::AppState;
 
 mod hello_world;
+mod platforming;
 mod raycasting;
 
 /// Registry of all examples.
@@ -10,15 +11,17 @@ mod raycasting;
 pub enum ActiveExample {
     HelloWorld,
     Raycasting,
+    Platforming,
 }
 
 impl ActiveExample {
-    pub const ALL: [Self; 2] = [Self::HelloWorld, Self::Raycasting];
+    pub const ALL: [Self; 3] = [Self::HelloWorld, Self::Raycasting, Self::Platforming];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::HelloWorld => "hello_world",
             Self::Raycasting => "raycasting",
+            Self::Platforming => "platforming",
         }
     }
 
@@ -26,6 +29,7 @@ impl ActiveExample {
         match self {
             Self::HelloWorld => hello_world::plugin,
             Self::Raycasting => raycasting::plugin,
+            Self::Platforming => platforming::plugin,
         }
     }
 }

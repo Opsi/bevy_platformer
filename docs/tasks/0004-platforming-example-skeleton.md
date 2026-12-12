@@ -11,3 +11,11 @@ created_at: 2026-12-12T21:50
 - `MovementInput` (x axis, jump pressed, jump held), filled in `Update` from keyboard + gamepad, latched for `FixedUpdate`
 - `MovementConfig` reflected component on player, tweakable in inspector
 - movement logic runs in `FixedUpdate` 60Hz, transform interpolation on
+
+# Progress
+
+- done, builds clean, not tested by hand (no display in sandbox)
+- input read in `RunFixedMainLoop` before fixed loop instead of `Update` (Update runs after FixedUpdate -> 1 frame lag); `jump_pressed` cleared in `FixedPostUpdate`
+- fixed timestep set globally to 60Hz (bevy default 64Hz)
+- `MovementConfig` still empty, fields come with 0005+
+- player has no movement yet, just floats at spawn

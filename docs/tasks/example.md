@@ -10,6 +10,10 @@ created_at: 2026-12-12T20:54
 - text should appear faster
 - make sure it still works with looong and short texts
 
-# Depends on
+<!-- Template only: if there is no dependency leave the following section our -->
+## Depends on
 
 - [0122 Add Prototype Speech Bubble](./0122-add-prototype-speech-bubble.md)
+
+## Progress
+

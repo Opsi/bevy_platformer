@@ -7,6 +7,7 @@ use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
 mod examples;
 mod menu;
+mod movement;
 
 pub use examples::ActiveExample;
 
@@ -40,8 +41,9 @@ pub fn run(initial_state: AppState) {
         ))
         // lay out UI in 640x360 units
         .insert_resource(UiScale(2.))
+        .insert_resource(Time::<Fixed>::from_hz(60.))
         .insert_state(initial_state)
-        .add_plugins((menu::menu_plugin, examples::examples_plugin))
+        .add_plugins((menu::menu_plugin, examples::examples_plugin, movement::plugin))
         .add_systems(Startup, spawn_camera)
         .run();
 }
