@@ -7,7 +7,7 @@ pub fn plugin(app: &mut App) {
         // before the fixed loop so presses land in this frame's fixed ticks
         read_input.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
     )
-    .add_systems(FixedUpdate, (run, apply_gravity, move_and_slide, detect_ground).chain())
+    .add_systems(FixedUpdate, (run, jump, apply_gravity, move_and_slide, detect_ground).chain())
     .add_systems(FixedPostUpdate, consume_jump_pressed);
 }
 
@@ -27,8 +27,14 @@ pub struct MovementInput {
 #[reflect(Component)]
 #[require(Velocity, Grounded)]
 pub struct MovementConfig {
-    /// px/s²
-    pub gravity: f32,
+    /// px, full jump (held to apex)
+    pub jump_height: f32,
+    /// s, full jump
+    pub time_to_apex: f32,
+    /// gravity multiplier while falling
+    pub fall_gravity_multiplier: f32,
+    /// fraction of jump velocity kept when jump is released while rising
+    pub jump_cut: f32,
     /// max fall speed in px/s
     pub terminal_velocity: f32,
     /// px/s
@@ -44,7 +50,10 @@ pub struct MovementConfig {
 impl Default for MovementConfig {
     fn default() -> Self {
         Self {
-            gravity: 800.,
+            jump_height: 48.,
+            time_to_apex: 0.4,
+            fall_gravity_multiplier: 2.,
+            jump_cut: 0.5,
             terminal_velocity: 400.,
             max_run_speed: 150.,
             ground_accel: 1500.,
@@ -52,6 +61,18 @@ impl Default for MovementConfig {
             air_accel: 800.,
             air_decel: 400.,
         }
+    }
+}
+
+impl MovementConfig {
+    /// px/s², from h = g·t²/2
+    pub fn gravity(&self) -> f32 {
+        2. * self.jump_height / self.time_to_apex.powi(2)
+    }
+
+    /// px/s, from v = g·t
+    pub fn jump_velocity(&self) -> f32 {
+        2. * self.jump_height / self.time_to_apex
     }
 }
 
@@ -121,10 +142,26 @@ fn run(
     }
 }
 
+fn jump(mut q: Query<(&mut Velocity, &MovementInput, &MovementConfig, &Grounded)>) {
+    for (mut velocity, input, config, grounded) in &mut q {
+        if input.jump_pressed && grounded.0 {
+            velocity.y = config.jump_velocity();
+        } else if !input.jump_held && velocity.y > 0. {
+            // clamp instead of one-time multiply: idempotent, no release edge tracking needed
+            velocity.y = velocity.y.min(config.jump_velocity() * config.jump_cut);
+        }
+    }
+}
+
 fn apply_gravity(time: Res<Time>, mut q: Query<(&mut Velocity, &MovementConfig)>) {
     for (mut velocity, config) in &mut q {
-        velocity.y =
-            (velocity.y - config.gravity * time.delta_secs()).max(-config.terminal_velocity);
+        let multiplier = if velocity.y < 0. {
+            config.fall_gravity_multiplier
+        } else {
+            1.
+        };
+        let gravity = config.gravity() * multiplier;
+        velocity.y = (velocity.y - gravity * time.delta_secs()).max(-config.terminal_velocity);
     }
 }
 

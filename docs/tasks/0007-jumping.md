@@ -11,3 +11,10 @@ created_at: 2026-12-12T21:50
 # Depends on
 
 - [0006 Running](./0006-running.md)
+
+# Progress
+
+- done, builds clean, not tested by hand
+- `gravity()` / `jump_velocity()` derived on `MovementConfig`, `gravity` field gone
+- jump only when grounded (prev tick)
+- jump cut: while rising + not held, clamp `velocity.y` to `jump_velocity * jump_cut` (idempotent, no release edge tracking)
