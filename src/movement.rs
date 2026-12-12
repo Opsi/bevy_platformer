@@ -25,7 +25,7 @@ pub struct MovementInput {
 /// Tuning values for character movement, tweak live in the inspector.
 #[derive(Component, Reflect)]
 #[reflect(Component)]
-#[require(Velocity, Grounded)]
+#[require(Velocity, Grounded, AirTime(f32::INFINITY))]
 pub struct MovementConfig {
     /// px, full jump (held to apex)
     pub jump_height: f32,
@@ -45,6 +45,8 @@ pub struct MovementConfig {
     pub ground_decel: f32,
     pub air_accel: f32,
     pub air_decel: f32,
+    /// s after walking off a ledge in which a jump is still allowed
+    pub coyote_time: f32,
 }
 
 impl Default for MovementConfig {
@@ -54,6 +56,7 @@ impl Default for MovementConfig {
             time_to_apex: 0.4,
             fall_gravity_multiplier: 2.,
             jump_cut: 0.5,
+            coyote_time: 0.1,
             terminal_velocity: 400.,
             max_run_speed: 150.,
             ground_accel: 1500.,
@@ -85,6 +88,11 @@ pub struct Velocity(pub Vec2);
 #[derive(Component, Reflect, Default)]
 #[reflect(Component)]
 pub struct Grounded(pub bool);
+
+/// s since last grounded, 0 while grounded. Set to infinity on jump -> no coyote jump after a jump.
+#[derive(Component, Reflect, Default)]
+#[reflect(Component)]
+pub struct AirTime(pub f32);
 
 /// Surfaces steeper than this (normal.y below) don't count as ground.
 const MIN_GROUND_NORMAL_Y: f32 = 0.7;
@@ -142,10 +150,11 @@ fn run(
     }
 }
 
-fn jump(mut q: Query<(&mut Velocity, &MovementInput, &MovementConfig, &Grounded)>) {
-    for (mut velocity, input, config, grounded) in &mut q {
-        if input.jump_pressed && grounded.0 {
+fn jump(mut q: Query<(&mut Velocity, &mut AirTime, &MovementInput, &MovementConfig)>) {
+    for (mut velocity, mut air_time, input, config) in &mut q {
+        if input.jump_pressed && air_time.0 <= config.coyote_time {
             velocity.y = config.jump_velocity();
+            air_time.0 = f32::INFINITY;
         } else if !input.jump_held && velocity.y > 0. {
             // clamp instead of one-time multiply: idempotent, no release edge tracking needed
             velocity.y = velocity.y.min(config.jump_velocity() * config.jump_cut);
@@ -188,10 +197,11 @@ fn move_and_slide(
 }
 
 fn detect_ground(
+    time: Res<Time>,
     spatial_query: SpatialQuery,
-    mut q: Query<(Entity, &Collider, &Transform, &mut Grounded)>,
+    mut q: Query<(Entity, &Collider, &Transform, &mut Grounded, &mut AirTime)>,
 ) {
-    for (entity, collider, transform, mut grounded) in &mut q {
+    for (entity, collider, transform, mut grounded, mut air_time) in &mut q {
         // not MoveAndSlide::cast_move: it ignores shapes touching at the origin, which ground always is
         let hit = spatial_query.cast_shape(
             collider,
@@ -203,6 +213,11 @@ fn detect_ground(
         );
         // normal1 is the hit surface's normal
         grounded.0 = hit.is_some_and(|hit| hit.normal1.y > MIN_GROUND_NORMAL_Y);
+        air_time.0 = if grounded.0 {
+            0.
+        } else {
+            air_time.0 + time.delta_secs()
+        };
     }
 }
 

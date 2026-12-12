@@ -10,3 +10,9 @@ created_at: 2026-12-12T21:50
 # Depends on
 
 - [0007 Jumping](./0007-jumping.md)
+
+# Progress
+
+- done, builds clean, not tested by hand
+- `AirTime` component (s since grounded), updated in `detect_ground`; jump allowed while `<= coyote_time`
+- jump sets `AirTime` to infinity -> no coyote after jump; also starts at infinity so no jump when spawned mid-air
