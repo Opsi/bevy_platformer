@@ -7,7 +7,7 @@ pub fn plugin(app: &mut App) {
         // before the fixed loop so presses land in this frame's fixed ticks
         read_input.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
     )
-    .add_systems(FixedUpdate, (apply_gravity, move_and_slide, detect_ground).chain())
+    .add_systems(FixedUpdate, (run, apply_gravity, move_and_slide, detect_ground).chain())
     .add_systems(FixedPostUpdate, consume_jump_pressed);
 }
 
@@ -31,6 +31,14 @@ pub struct MovementConfig {
     pub gravity: f32,
     /// max fall speed in px/s
     pub terminal_velocity: f32,
+    /// px/s
+    pub max_run_speed: f32,
+    /// px/s², while input is held
+    pub ground_accel: f32,
+    /// px/s², while input is released
+    pub ground_decel: f32,
+    pub air_accel: f32,
+    pub air_decel: f32,
 }
 
 impl Default for MovementConfig {
@@ -38,6 +46,11 @@ impl Default for MovementConfig {
         Self {
             gravity: 800.,
             terminal_velocity: 400.,
+            max_run_speed: 150.,
+            ground_accel: 1500.,
+            ground_decel: 2000.,
+            air_accel: 800.,
+            air_decel: 400.,
         }
     }
 }
@@ -88,6 +101,23 @@ fn read_input(
 fn consume_jump_pressed(mut inputs: Query<&mut MovementInput>) {
     for mut input in &mut inputs {
         input.jump_pressed = false;
+    }
+}
+
+fn run(
+    time: Res<Time>,
+    mut q: Query<(&mut Velocity, &MovementInput, &MovementConfig, &Grounded)>,
+) {
+    for (mut velocity, input, config, grounded) in &mut q {
+        let (accel, decel) = if grounded.0 {
+            (config.ground_accel, config.ground_decel)
+        } else {
+            (config.air_accel, config.air_decel)
+        };
+        let rate = if input.x_axis != 0. { accel } else { decel };
+        let step = rate * time.delta_secs();
+        let target = input.x_axis * config.max_run_speed;
+        velocity.x += (target - velocity.x).clamp(-step, step);
     }
 }
 
